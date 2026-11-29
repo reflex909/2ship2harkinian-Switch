@@ -1,3 +1,4 @@
+#include "ship/SwitchPerf.h"
 #include "BenPort.h"
 #if not defined(__SWITCH__) && not defined(__WIIU__)
 #include "Extractor/Extract.h"
@@ -1217,8 +1218,14 @@ void RunCommands(Gfx* Commands, int time, int step, int denom, int count) {
     ImGui::PushStyleColor(ImGuiCol_TitleBgActive, UIWidgets::ColorValues.at(themeColor));
     for (int i = 0; i < count; i++) {
         time += step;
+#ifdef __SWITCH__
+        const uint64_t perfI0 = SwitchPerfTick();
+#endif
         std::unordered_map<Mtx*, MtxF> mtx_replacements =
             (time == denom) ? std::unordered_map<Mtx*, MtxF>() : FrameInterpolation_Interpolate((float)time / denom);
+#ifdef __SWITCH__
+        gSwitchPerf.interp += SwitchPerfTick() - perfI0;
+#endif
         intp->mInterpolationT = (float)time / denom;
         wnd->DrawAndRunGraphicsCommands(Commands, mtx_replacements);
         intp->mInterpolationIndex++;

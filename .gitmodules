@@ -1,6 +1,6 @@
 [submodule "libultraship"]
 	path = libultraship
-	url = https://github.com/starshopper612/libultraship.git
+	url = https://github.com/reflex909/libultraship.git
 	branch = deko3d-backend
 [submodule "OTRExporter"]
 	path = OTRExporter
