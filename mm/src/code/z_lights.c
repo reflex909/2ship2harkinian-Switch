@@ -423,6 +423,7 @@ void Lights_GlowCheckPrepare(PlayState* play) {
 
 
 
+
 void Lights_GlowCheck(PlayState* play) {
     LightNode* light = play->lightCtx.listHead;
     f32 aspectMul = CVarGetInteger("gEnhancements.Graphics.ActorCullingAccountsForWidescreen", 0)
@@ -447,10 +448,8 @@ void Lights_GlowCheck(PlayState* play) {
             if ((projectedPos.z > 1) && (fabsf(projectedPos.x * invW) < aspectMul) && (fabsf(projectedPos.y * invW) < 1)) {
                 s32 screenPosX = (s32)(160.0f - (projectedPos.x * invW / aspectMul) * 160.0f);
                 s32 screenPosY = PROJECTED_TO_SCREEN_Y(projectedPos, invW);
-                s32 wZ = (s32)(projectedPos.z * invW * ((G_MAXZ / 2) * 32)) + ((G_MAXZ / 2) * 32);
-                s32 zBuf = SysCfb_GetZBufferInt(screenPosX, screenPosY);
 
-                if (wZ < zBuf) {
+                {  /* visibility is decided by the GPU depth test (Z_CMP), not the readback */
                     params->drawGlow = true;
                 }
             }
@@ -475,6 +474,11 @@ void Lights_DrawGlow(PlayState* play) {
         gDPSetCombineLERP(dl++, 0, 0, 0, PRIMITIVE, TEXEL0, 0, PRIMITIVE, 0, 0, 0, 0, PRIMITIVE, TEXEL0, 0, PRIMITIVE,
                           0);
 
+        /* Depth-test glows against the GPU depth buffer (no readback). Z_CMP on, Z_UPD off. */
+        gDPSetOtherMode(dl++,
+                        G_AD_PATTERN | G_CD_NOISE | G_CK_NONE | G_TC_FILT | G_TF_BILERP | G_TT_NONE | G_TL_TILE |
+                            G_TD_CLAMP | G_TP_PERSP | G_CYC_1CYCLE | G_PM_NPRIMITIVE,
+                        G_AC_THRESHOLD | G_ZS_PIXEL | G_RM_CLD_SURF | G_RM_CLD_SURF2 | Z_CMP | ZMODE_DEC);
         gSPDisplayList(dl++, gameplay_keep_DL_029CB0);
 
         do {
@@ -485,6 +489,7 @@ void Lights_DrawGlow(PlayState* play) {
 
                     FrameInterpolation_RecordOpenChild(light, 0);
                     gDPSetPrimColor(dl++, 0, 0, params->color[0], params->color[1], params->color[2], 50);
+                    gSPSetGeometryMode(dl++, G_ZBUFFER); /* per glow: enable GPU depth test */
 
                     Matrix_Translate(params->x, params->y, params->z, MTXMODE_NEW);
                     Matrix_Scale(scale, scale, scale, MTXMODE_APPLY);
@@ -498,6 +503,8 @@ void Lights_DrawGlow(PlayState* play) {
 
             light = light->next;
         } while (light != NULL);
+
+        gSPClearGeometryMode(dl++, G_ZBUFFER); /* restore: don't leak depth test to later draws */
 
         POLY_XLU_DISP = dl;
 
