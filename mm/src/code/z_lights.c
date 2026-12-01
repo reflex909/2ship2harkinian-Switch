@@ -416,6 +416,8 @@ void Lights_GlowCheckPrepare(PlayState* play) {
     }
 }
 
+void OTRLogGlowDepth(s32 wZ, s32 zBuf, s32 x, s32 y);
+
 void Lights_GlowCheck(PlayState* play) {
     LightNode* light = play->lightCtx.listHead;
 
@@ -439,6 +441,7 @@ void Lights_GlowCheck(PlayState* play) {
                 s32 screenPosY = PROJECTED_TO_SCREEN_Y(projectedPos, invW);
                 s32 wZ = (s32)(projectedPos.z * invW * ((G_MAXZ / 2) * 32)) + ((G_MAXZ / 2) * 32);
                 s32 zBuf = SysCfb_GetZBufferInt(screenPosX, screenPosY);
+                if (zBuf < 32700) OTRLogGlowDepth(wZ, zBuf, screenPosX, screenPosY);
 
                 if (wZ < zBuf) {
                     params->drawGlow = true;
