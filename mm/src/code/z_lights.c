@@ -3,6 +3,8 @@
 #include "sys_cfb.h"
 #include "z64skin_matrix.h"
 #include "z64.h"
+#include "ShipUtils.h"
+#include "libultraship/bridge/consolevariablebridge.h"
 #include "functions.h"
 
 #include "objects/gameplay_keep/gameplay_keep.h"
@@ -391,6 +393,9 @@ Lights* Lights_New(GraphicsContext* gfxCtx, u8 ambientR, u8 ambientG, u8 ambient
 // for batching and then will be read after when Lights_GlowCheck is called
 void Lights_GlowCheckPrepare(PlayState* play) {
     LightNode* light = play->lightCtx.listHead;
+    f32 aspectMul = CVarGetInteger("gEnhancements.Graphics.ActorCullingAccountsForWidescreen", 0)
+                        ? Ship_GetExtendedAspectRatioMultiplier()
+                        : 1.0f;
 
     while (light != NULL) {
         LightPoint* params = &light->info->params.point;
@@ -405,8 +410,8 @@ void Lights_GlowCheckPrepare(PlayState* play) {
             worldPos.z = params->z;
             Actor_GetProjectedPos(play, &worldPos, &projectedPos, &invW);
 
-            if ((projectedPos.z > 1) && (fabsf(projectedPos.x * invW) < 1) && (fabsf(projectedPos.y * invW) < 1)) {
-                s32 screenPosX = PROJECTED_TO_SCREEN_X(projectedPos, invW);
+            if ((projectedPos.z > 1) && (fabsf(projectedPos.x * invW) < aspectMul) && (fabsf(projectedPos.y * invW) < 1)) {
+                s32 screenPosX = (s32)(160.0f - (projectedPos.x * invW / aspectMul) * 160.0f);
                 s32 screenPosY = PROJECTED_TO_SCREEN_Y(projectedPos, invW);
                 OTRGetPixelDepthPrepare(screenPosX, screenPosY);
             }
@@ -417,8 +422,12 @@ void Lights_GlowCheckPrepare(PlayState* play) {
 }
 
 
+
 void Lights_GlowCheck(PlayState* play) {
     LightNode* light = play->lightCtx.listHead;
+    f32 aspectMul = CVarGetInteger("gEnhancements.Graphics.ActorCullingAccountsForWidescreen", 0)
+                        ? Ship_GetExtendedAspectRatioMultiplier()
+                        : 1.0f;
 
     while (light != NULL) {
         LightPoint* params = &light->info->params.point;
@@ -435,8 +444,8 @@ void Lights_GlowCheck(PlayState* play) {
 
             params->drawGlow = false;
 
-            if ((projectedPos.z > 1) && (fabsf(projectedPos.x * invW) < 1) && (fabsf(projectedPos.y * invW) < 1)) {
-                s32 screenPosX = PROJECTED_TO_SCREEN_X(projectedPos, invW);
+            if ((projectedPos.z > 1) && (fabsf(projectedPos.x * invW) < aspectMul) && (fabsf(projectedPos.y * invW) < 1)) {
+                s32 screenPosX = (s32)(160.0f - (projectedPos.x * invW / aspectMul) * 160.0f);
                 s32 screenPosY = PROJECTED_TO_SCREEN_Y(projectedPos, invW);
                 s32 wZ = (s32)(projectedPos.z * invW * ((G_MAXZ / 2) * 32)) + ((G_MAXZ / 2) * 32);
                 s32 zBuf = SysCfb_GetZBufferInt(screenPosX, screenPosY);
