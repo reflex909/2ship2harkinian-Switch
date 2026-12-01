@@ -1323,22 +1323,9 @@ extern "C" void OTRGetPixelDepthPrepare(float x, float y) {
     wnd->GetPixelDepthPrepare(x, adjustedY);
 }
 
-extern "C" void OTRLogGlowDepth(s32 wZ, s32 zBuf, s32 x, s32 y) {
-    static int sN = 0;
-    if (sN++ < 80) {
-        SPDLOG_INFO("GLOWZ x={} y={} wZ={} zBuf={} {}", x, y, wZ, zBuf, wZ < zBuf ? "SHOW" : "HIDE");
-    }
-}
-
 extern "C" uint16_t OTRGetPixelDepth(float x, float y) {
     // Invert the Y value to match the origin values used in the renderer
     float adjustedY = SCREEN_HEIGHT - y;
-    {
-        static int sGame = 0;
-        if ((x != 0.0f || y != 0.0f) && sGame++ < 300 && (sGame % 5 == 1)) {
-            SPDLOG_INFO("GLOWDBG game=({:.0f},{:.0f}) SCREEN_HEIGHT={} adjustedY={:.0f}", x, y, (int)SCREEN_HEIGHT, adjustedY);
-        }
-    }
 
     auto wnd = std::dynamic_pointer_cast<Fast::Fast3dWindow>(Ship::Context::GetRawInstance()->GetWindow());
     if (wnd == nullptr) {
