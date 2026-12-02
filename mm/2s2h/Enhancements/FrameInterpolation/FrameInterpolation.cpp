@@ -1,3 +1,4 @@
+#include <array>
 #include <libultraship/bridge/consolevariablebridge.h>
 
 #include <vector>
@@ -68,6 +69,8 @@ enum class Op {
     MatrixRotateAxis,
     SkinMatrixMtxFToMtx
 };
+constexpr size_t kOpCount = (size_t)Op::SkinMatrixMtxFToMtx + 1;
+
 
 typedef pair<const void*, int> label;
 
@@ -146,7 +149,7 @@ union Data {
 
 struct Path {
     map<label, vector<Path>> children;
-    map<Op, vector<Data>> ops;
+    std::array<vector<Data>, kOpCount> ops;
     vector<pair<Op, size_t>> items;
 };
 
@@ -171,8 +174,15 @@ MtxF inv_actor_mtx;
 size_t inv_actor_mtx_path_index;
 
 Data& append(Op op) {
-    auto& m = current_path.back()->ops[op];
-    current_path.back()->items.emplace_back(op, m.size());
+    Path* p = current_path.back();
+    auto& m = p->ops[(size_t)op];
+    if (m.capacity() == 0) {
+        m.reserve(32); // avoid repeated doubling copies of large Data entries
+    }
+    if (p->items.capacity() == 0) {
+        p->items.reserve(128);
+    }
+    p->items.emplace_back(op, m.size());
     return m.emplace_back();
 }
 
@@ -276,7 +286,7 @@ struct InterpolateCtx {
         const bool self_paired = old_path == new_path;
 
         for (auto& item : new_path->items) {
-            Data& new_op = new_path->ops[item.first][item.second];
+            Data& new_op = new_path->ops[(size_t)item.first][item.second];
 
             if (item.first == Op::OpenChild) {
                 if (auto it = old_path->children.find(new_op.open_child.key);
@@ -290,9 +300,10 @@ struct InterpolateCtx {
                 continue;
             }
 
-            if (auto it = old_path->ops.find(item.first); it != old_path->ops.end()) {
-                if (item.second < it->second.size()) {
-                    Data& old_op = it->second[item.second];
+            {
+                auto& old_vec = old_path->ops[(size_t)item.first];
+                if (item.second < old_vec.size()) {
+                    Data& old_op = old_vec[item.second];
                     switch (item.first) {
                         case Op::OpenChild:
                             break;

@@ -966,6 +966,10 @@ const char D_801DFA34[][4] = {
     "h",   "i",  "f",  "fa", "fb", "fc", "fd", "fe",  "ff",  "fg", "fh", "fi", "fj", "fk",
 };
 
+u64 OTRPerfNow(void);
+void OTRPerfAdd(int id, u64 start);
+void OTRPerfDrawTick(void);
+
 void Play_UpdateMain(PlayState* this) {
     s32 pad;
     Input* input = this->state.input;
@@ -1026,7 +1030,7 @@ void Play_UpdateMain(PlayState* this) {
             sp5C = IS_PAUSED(&this->pauseCtx);
 
             AnimTaskQueue_Reset(&this->animTaskQueue);
-            Object_UpdateEntries(&this->objectCtx);
+            { u64 _t = OTRPerfNow(); Object_UpdateEntries(&this->objectCtx); OTRPerfAdd(5, _t); }
 
             if (!sp5C && (IREG(72) == 0)) {
                 this->gameplayFrames++;
@@ -1044,19 +1048,19 @@ void Play_UpdateMain(PlayState* this) {
                         this->envCtx.fillScreen = false;
                     }
                 } else {
-                    Room_ProcessRoomRequest(this, &this->roomCtx);
-                    CollisionCheck_AT(this, &this->colChkCtx);
-                    CollisionCheck_OC(this, &this->colChkCtx);
-                    CollisionCheck_Damage(this, &this->colChkCtx);
-                    CollisionCheck_ClearContext(this, &this->colChkCtx);
+                    { u64 _t = OTRPerfNow(); Room_ProcessRoomRequest(this, &this->roomCtx); OTRPerfAdd(0, _t); }
+                    { u64 _t = OTRPerfNow(); CollisionCheck_AT(this, &this->colChkCtx); OTRPerfAdd(1, _t); }
+                    { u64 _t = OTRPerfNow(); CollisionCheck_OC(this, &this->colChkCtx); OTRPerfAdd(1, _t); }
+                    { u64 _t = OTRPerfNow(); CollisionCheck_Damage(this, &this->colChkCtx); OTRPerfAdd(1, _t); }
+                    { u64 _t = OTRPerfNow(); CollisionCheck_ClearContext(this, &this->colChkCtx); OTRPerfAdd(1, _t); }
                     if (!this->haltAllActors) {
-                        Actor_UpdateAll(this, &this->actorCtx);
+                        { u64 _t = OTRPerfNow(); Actor_UpdateAll(this, &this->actorCtx); OTRPerfAdd(2, _t); }
                     }
-                    Cutscene_UpdateManual(this, &this->csCtx);
-                    Cutscene_UpdateScripted(this, &this->csCtx);
-                    Effect_UpdateAll(this);
-                    EffectSs_UpdateAll(this);
-                    EffFootmark_Update(this);
+                    { u64 _t = OTRPerfNow(); Cutscene_UpdateManual(this, &this->csCtx); OTRPerfAdd(3, _t); }
+                    { u64 _t = OTRPerfNow(); Cutscene_UpdateScripted(this, &this->csCtx); OTRPerfAdd(3, _t); }
+                    { u64 _t = OTRPerfNow(); Effect_UpdateAll(this); OTRPerfAdd(4, _t); }
+                    { u64 _t = OTRPerfNow(); EffectSs_UpdateAll(this); OTRPerfAdd(4, _t); }
+                    { u64 _t = OTRPerfNow(); EffFootmark_Update(this); OTRPerfAdd(4, _t); }
                 }
             } else {
                 Rumble_SetUpdateEnabled(false);
@@ -1064,7 +1068,7 @@ void Play_UpdateMain(PlayState* this) {
 
             Room_Noop(this, &this->roomCtx.curRoom, &input[1], 0);
             Room_Noop(this, &this->roomCtx.prevRoom, &input[1], 1);
-            Skybox_Update(&this->skyboxCtx);
+            { u64 _t = OTRPerfNow(); Skybox_Update(&this->skyboxCtx); OTRPerfAdd(7, _t); }
 
             if (IS_PAUSED(&this->pauseCtx)) {
                 KaleidoScopeCall_Update(this);
@@ -1072,10 +1076,10 @@ void Play_UpdateMain(PlayState* this) {
                 GameOver_Update(this);
             }
 
-            Message_Update(this);
-            Interface_Update(this);
-            AnimTaskQueue_Update(this, &this->animTaskQueue);
-            SoundSource_UpdateAll(this);
+            { u64 _t = OTRPerfNow(); Message_Update(this); OTRPerfAdd(6, _t); }
+            { u64 _t = OTRPerfNow(); Interface_Update(this); OTRPerfAdd(6, _t); }
+            { u64 _t = OTRPerfNow(); AnimTaskQueue_Update(this, &this->animTaskQueue); OTRPerfAdd(6, _t); }
+            { u64 _t = OTRPerfNow(); SoundSource_UpdateAll(this); OTRPerfAdd(7, _t); }
             ShrinkWindow_Update(this->state.framerateDivisor);
             TransitionFade_Update(&this->unk_18E48, this->state.framerateDivisor);
         }
@@ -1182,6 +1186,7 @@ void Play_PostWorldDraw(PlayState* this) {
 }
 
 void Play_DrawMain(PlayState* this) {
+    OTRPerfDrawTick();
     GraphicsContext* gfxCtx = this->state.gfxCtx;
     Lights* lights;
     Vec3f temp;
@@ -1379,7 +1384,7 @@ void Play_DrawMain(PlayState* this) {
                         }
                     }
 
-                    Environment_Draw(this);
+                    { u64 _t = OTRPerfNow(); Environment_Draw(this); OTRPerfAdd(8, _t); }
                 }
 
                 lights = LightContext_NewLights(&this->lightCtx, gfxCtx);
@@ -1389,7 +1394,7 @@ void Play_DrawMain(PlayState* this) {
                 }
 
                 Lights_BindAll(lights, this->lightCtx.listHead, NULL, this);
-                Lights_Draw(lights, gfxCtx);
+                { u64 _t = OTRPerfNow(); Lights_Draw(lights, gfxCtx); OTRPerfAdd(9, _t); }
 
                 if (1) {
                     //! FAKE:
@@ -1400,9 +1405,9 @@ void Play_DrawMain(PlayState* this) {
                         gSPSetExtraGeometryMode(POLY_XLU_DISP++, G_EX_ALWAYS_EXECUTE_BRANCH);
                     }
 
-                    Scene_Draw(this);
+                    { u64 _t = OTRPerfNow(); Scene_Draw(this); OTRPerfAdd(10, _t); }
                     if (this->roomCtx.unk78) {
-                        Room_Draw(this, &this->roomCtx.curRoom, roomDrawFlags & 3);
+                        { u64 _t = OTRPerfNow(); Room_Draw(this, &this->roomCtx.curRoom, roomDrawFlags & 3); OTRPerfAdd(16, _t); }
                         Room_Draw(this, &this->roomCtx.prevRoom, roomDrawFlags & 3);
                     }
 
@@ -1432,7 +1437,7 @@ void Play_DrawMain(PlayState* this) {
             }
 
             if (1) {
-                Actor_DrawAll(this, &this->actorCtx);
+                { u64 _t = OTRPerfNow(); Actor_DrawAll(this, &this->actorCtx); OTRPerfAdd(11, _t); }
             }
 
             if (1) {
@@ -1443,7 +1448,7 @@ void Play_DrawMain(PlayState* this) {
                     Environment_DrawSunLensFlare(this, &this->envCtx, &this->view, gfxCtx, temp);
                 }
 
-                Environment_DrawCustomLensFlare(this);
+                { u64 _t = OTRPerfNow(); Environment_DrawCustomLensFlare(this); OTRPerfAdd(12, _t); }
             }
 
             if (1) {
@@ -1478,7 +1483,7 @@ void Play_DrawMain(PlayState* this) {
                 DebugDisplay_DrawObjects(this);
             }
 
-            Play_DrawMotionBlur(this);
+            { u64 _t = OTRPerfNow(); Play_DrawMotionBlur(this); OTRPerfAdd(14, _t); }
 
             if ((R_PAUSE_BG_PRERENDER_STATE == PAUSE_BG_PRERENDER_SETUP) ||
                 (gTransitionTileState == TRANS_TILE_SETUP) || (R_PICTO_PHOTO_STATE == PICTO_PHOTO_STATE_SETUP)) {
@@ -1543,7 +1548,7 @@ void Play_DrawMain(PlayState* this) {
 
         PostWorldDraw:
             if (1) {
-                Play_PostWorldDraw(this);
+                { u64 _t = OTRPerfNow(); Play_PostWorldDraw(this); OTRPerfAdd(15, _t); }
             }
         }
 
@@ -1565,7 +1570,7 @@ SkipPostWorldDraw:
     }
 
     if (!sp25B) {
-        Environment_DrawSkyboxStars(this);
+        { u64 _t = OTRPerfNow(); Environment_DrawSkyboxStars(this); OTRPerfAdd(13, _t); }
     }
 
     CLOSE_DISPS(gfxCtx);

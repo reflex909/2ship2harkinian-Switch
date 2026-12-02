@@ -2916,6 +2916,9 @@ void Actor_UpdateAll(PlayState* play, ActorContext* actorCtx) {
 extern void Player_Action_93(Player* this, PlayState* play);
 extern void Player_Action_95(Player* this, PlayState* play);
 
+u64 OTRPerfNow(void);
+void OTRPerfActor(s32 id, u64 start);
+
 void Actor_Draw(PlayState* play, Actor* actor) {
     Lights* light;
 
@@ -2984,7 +2987,7 @@ void Actor_Draw(PlayState* play, Actor* actor) {
     }
 
     if (GameInteractor_ShouldActorDraw(actor)) {
-        actor->draw(actor, play);
+        { u64 _t = OTRPerfNow(); actor->draw(actor, play); OTRPerfActor(actor->id, _t); }
         GameInteractor_ExecuteOnActorDraw(actor);
     }
 

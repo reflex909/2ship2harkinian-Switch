@@ -1,3 +1,4 @@
+#include <cstring>
 #include "ship/SwitchPerf.h"
 #include "BenPort.h"
 #if not defined(__SWITCH__) && not defined(__WIIU__)
@@ -2376,4 +2377,95 @@ extern "C" bool Ship_HandleConsoleCrashAsReset() {
     });
 
     return true;
+}
+
+// ---- temporary per-system frame timers (perf-timers branch only) ----
+static uint64_t sPerfTicks[24];
+static uint32_t sPerfCalls[24];
+static uint64_t sPerfLast = 0;
+extern "C" uint64_t OTRPerfNow(void) {
+#ifdef __SWITCH__
+    uint64_t t;
+    asm volatile("mrs %0, cntpct_el0" : "=r"(t));
+    return t;
+#else
+    return 0;
+#endif
+}
+extern "C" void OTRPerfAdd(int id, uint64_t start) {
+    uint64_t now = OTRPerfNow();
+    sPerfTicks[id] += now - start;
+    sPerfCalls[id]++;
+    if (sPerfLast == 0) sPerfLast = now;
+    if (id == 5 && now - sPerfLast >= 19200000ull) {
+        double frames = sPerfCalls[5] ? (double)sPerfCalls[5] : 1.0;
+        auto ms = [&](int i) { return (double)sPerfTicks[i] / 19200.0 / frames; };
+        SPDLOG_INFO("GAMEPERF frames={} ms/frame room={:.2f} coll={:.2f} actors={:.2f} cs={:.2f} fx={:.2f} obj={:.2f} ui={:.2f} snd={:.2f}",
+                    (uint32_t)frames, ms(0), ms(1), ms(2), ms(3), ms(4), ms(5), ms(6), ms(7));
+        memset(sPerfTicks, 0, 8 * sizeof(uint64_t));
+        memset(sPerfCalls, 0, 8 * sizeof(uint32_t));
+        sPerfLast = now;
+    }
+}
+
+// ---- draw-side timers: per rendered frame (perf-timers branch only) ----
+static uint32_t sDrawFrames = 0;
+static uint64_t sDrawLast = 0;
+extern "C" void OTRPerfDrawTick(void) {
+    uint64_t now = OTRPerfNow();
+    sDrawFrames++;
+    if (sDrawLast == 0) sDrawLast = now;
+    if (now - sDrawLast >= 19200000ull) {
+        double f = sDrawFrames ? (double)sDrawFrames : 1.0;
+        auto ms = [&](int i) { return (double)sPerfTicks[i] / 19200.0 / f; };
+        SPDLOG_INFO("DRAWPERF frames={} ms/frame env={:.2f} lights={:.2f} scene={:.2f} room={:.2f} actors={:.2f} lens={:.2f} stars={:.2f} motion={:.2f} postworld={:.2f}",
+                    sDrawFrames, ms(8), ms(9), ms(10), ms(16), ms(11), ms(12), ms(13), ms(14), ms(15));
+        memset(&sPerfTicks[8], 0, 9 * sizeof(uint64_t));
+        sDrawFrames = 0;
+        sDrawLast = now;
+    }
+}
+
+// ---- per-rendered-frame timers for audio and game-state update (perf-timers branch only) ----
+static uint32_t sRendFrames = 0;
+static uint64_t sRendLast = 0;
+extern "C" void OTRPerfRenderTick(void) {
+    uint64_t now = OTRPerfNow();
+    sRendFrames++;
+    if (sRendLast == 0) sRendLast = now;
+    if (now - sRendLast >= 19200000ull) {
+        double f = sRendFrames ? (double)sRendFrames : 1.0;
+        auto ms = [&](int i) { return (double)sPerfTicks[i] / 19200.0 / f; };
+        SPDLOG_INFO("RENDERPERF frames={} ms/frame audio={:.2f} gamestate={:.2f}", sRendFrames, ms(17), ms(18));
+        memset(&sPerfTicks[17], 0, 2 * sizeof(uint64_t));
+        sRendFrames = 0;
+        sRendLast = now;
+    }
+}
+
+// ---- per-actor-type draw timers (perf-timers branch only) ----
+static uint64_t sActTicks[512];
+static uint32_t sActCalls[512];
+static uint64_t sActLast = 0;
+static uint32_t sActFrames = 0;
+extern "C" void OTRPerfActor(int32_t id, uint64_t start) {
+    uint64_t now = OTRPerfNow();
+    int i = (id >= 0 && id < 512) ? id : 511;
+    sActTicks[i] += now - start;
+    sActCalls[i]++;
+    if (sActLast == 0) sActLast = now;
+    if (now - sActLast >= 19200000ull) {
+        // rank the top 10 actor ids by time this second
+        std::vector<std::pair<uint64_t,int>> v;
+        uint64_t total = 0;
+        for (int k = 0; k < 512; k++) if (sActTicks[k]) { v.push_back({sActTicks[k], k}); total += sActTicks[k]; }
+        std::sort(v.rbegin(), v.rend());
+        SPDLOG_INFO("ACTORPERF total={:.1f}ms/s", (double)total / 19200.0);
+        for (size_t k = 0; k < v.size() && k < 10; k++) {
+            SPDLOG_INFO("ACTORPERF id={} ms/s={:.1f} calls={}", v[k].second, (double)v[k].first / 19200.0, sActCalls[v[k].second]);
+        }
+        memset(sActTicks, 0, sizeof(sActTicks));
+        memset(sActCalls, 0, sizeof(sActCalls));
+        sActLast = now;
+    }
 }

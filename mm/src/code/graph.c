@@ -241,12 +241,16 @@ retry:
     Sched_SendEntryMsg(&gSchedContext);
 }
 
+u64 OTRPerfNow(void);
+void OTRPerfAdd(int id, u64 start);
+void OTRPerfRenderTick(void);
+
 void Graph_UpdateGame(GameState* gameState) {
     GameState_GetInput(gameState);
     GameState_IncrementFrameCount(gameState);
     // BENTODO
     if (SREG(20) < 3) {
-        Audio_Update();
+        { u64 _t = OTRPerfNow(); Audio_Update(); OTRPerfAdd(17, _t); }
     }
 }
 
@@ -264,7 +268,7 @@ void Graph_ExecuteAndDraw(GraphicsContext* gfxCtx, GameState* gameState) {
     gameState->unk_A3 = 0;
     Graph_SetNextGfxPool(gfxCtx);
 
-    GameState_Update(gameState);
+    { u64 _t = OTRPerfNow(); GameState_Update(gameState); OTRPerfAdd(18, _t); }
 
     OPEN_DISPS(gfxCtx);
 
@@ -355,6 +359,7 @@ void Graph_ExecuteAndDraw(GraphicsContext* gfxCtx, GameState* gameState) {
 
 void Graph_Update(GraphicsContext* gfxCtx, GameState* gameState) {
     gameState->unk_A3 = 0;
+    OTRPerfRenderTick();
 
     Graph_UpdateGame(gameState);
     Graph_ExecuteAndDraw(gfxCtx, gameState);
