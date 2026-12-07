@@ -114,8 +114,10 @@ void SaveManager_WriteSaveFile(const std::filesystem::path& fileName, nlohmann::
     }
 
     try {
-        std::ofstream o(filePath);
-        o << std::setw(4) << j << std::endl;
+        std::string out = j.dump(4);
+        out.push_back('\n');
+        std::ofstream o(filePath, std::ios::binary);
+        o.write(out.data(), (std::streamsize)out.size());
         o.close();
     } catch (...) { SPDLOG_ERROR("Failed to write save file"); }
 }
