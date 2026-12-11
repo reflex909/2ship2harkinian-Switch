@@ -775,6 +775,14 @@ void NextItemInSlot(InventorySlot slot) {
             Inventory_DeleteItem(ITEM_MAGIC_BEANS, slot);
             AMMO(ITEM_MAGIC_BEANS) = 0;
         }
+    } else if (currentItemId == ITEM_POWDER_KEG) {
+        const int maxKegs = CVarGetInteger("gEnhancements.Items.ExtraPowderKegs", 0) ? 3 : 1;
+        if (AMMO(ITEM_POWDER_KEG) < maxKegs) {
+            AMMO(ITEM_POWDER_KEG)++;
+        } else {
+            Inventory_DeleteItem(ITEM_POWDER_KEG, slot);
+            AMMO(ITEM_POWDER_KEG) = 0;
+        }
     } else if (currentItemIndex < safeItemsForInventorySlot[slot].size() - 1) {
         Inventory_ReplaceItem(gPlayState, currentItemId, safeItemsForInventorySlot[slot][currentItemIndex + 1]);
     } else {
