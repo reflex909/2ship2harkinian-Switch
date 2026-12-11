@@ -642,32 +642,8 @@ void DrawAmmoInput(InventorySlot slot) {
     ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 3.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(4.0f, 4.0f));
 #ifdef __SWITCH__
-    // No keyboard on Switch: show the count as a button. Tap adds 1; after holding ~1s it adds 5 per repeat.
-    // Wraps to 0 after 99.
-    static ImGuiID heldId = 0;
-    static float heldTime = 0.0f;
-    char ammoLabel[16];
-    snprintf(ammoLabel, sizeof(ammoLabel), "%d###ammoBtn", (int)AMMO(currentItemId));
-    ImGui::PushID((int)slot);
-    ImGui::PushButtonRepeat(true);
-    const bool pressed = ImGui::Button(ammoLabel, ImVec2(ImGui::CalcItemWidth(), 0.0f));
-    ImGui::PopButtonRepeat();
-    const ImGuiID id = ImGui::GetItemID();
-    if (ImGui::IsItemActive()) {
-        if (heldId != id) {
-            heldId = id;
-            heldTime = 0.0f;
-        }
-        heldTime += ImGui::GetIO().DeltaTime;
-    } else if (heldId == id) {
-        heldId = 0;
-    }
-    if (pressed) {
-        const int step = (heldId == id && heldTime > 1.0f) ? 5 : 1;
-        const int v = (int)AMMO(currentItemId) + step;
-        AMMO(currentItemId) = (v > 99) ? 0 : v;
-    }
-    ImGui::PopID();
+    // No keyboard on Switch: show the count read-only. Change it by tapping the item icon (NextItemInSlot).
+    ImGui::Text("%d", (int)AMMO(currentItemId));
 #else
     if (ImGui::InputScalar("##ammoInput", ImGuiDataType_S8, &AMMO(currentItemId))) {
         // Crashes when < 0 and graphical issues when > 99
@@ -740,6 +716,20 @@ void NextItemInSlot(InventorySlot slot) {
                 Inventory_ChangeUpgrade(UPG_BOMB_BAG, 1);
             }
             AMMO(gSaveContext.save.saveInfo.inventory.items[slot]) = CUR_CAPACITY(UPG_BOMB_BAG);
+        } else if (gSaveContext.save.saveInfo.inventory.items[slot] == ITEM_DEKU_STICK) {
+            if (CUR_UPG_VALUE(UPG_DEKU_STICKS) == 0) {
+                Inventory_ChangeUpgrade(UPG_DEKU_STICKS, 1);
+            }
+            AMMO(ITEM_DEKU_STICK) = CUR_CAPACITY(UPG_DEKU_STICKS);
+        } else if (gSaveContext.save.saveInfo.inventory.items[slot] == ITEM_DEKU_NUT) {
+            if (CUR_UPG_VALUE(UPG_DEKU_NUTS) == 0) {
+                Inventory_ChangeUpgrade(UPG_DEKU_NUTS, 1);
+            }
+            AMMO(ITEM_DEKU_NUT) = CUR_CAPACITY(UPG_DEKU_NUTS);
+        } else if (gSaveContext.save.saveInfo.inventory.items[slot] == ITEM_MAGIC_BEANS) {
+            AMMO(ITEM_MAGIC_BEANS) = 10;
+        } else if (gSaveContext.save.saveInfo.inventory.items[slot] == ITEM_POWDER_KEG) {
+            AMMO(ITEM_POWDER_KEG) = 1;
         }
     } else if (currentItemId == ITEM_BOW) {
         if (CUR_UPG_VALUE(UPG_QUIVER) < 3) {
@@ -759,6 +749,31 @@ void NextItemInSlot(InventorySlot slot) {
             Inventory_DeleteItem(ITEM_BOMBCHU, SLOT_BOMBCHU);
             Inventory_ChangeUpgrade(UPG_BOMB_BAG, 0);
             AMMO(ITEM_BOMB) = AMMO(ITEM_BOMBCHU) = 0;
+        }
+    } else if (currentItemId == ITEM_DEKU_STICK) {
+        if (CUR_UPG_VALUE(UPG_DEKU_STICKS) < 3) {
+            Inventory_ChangeUpgrade(UPG_DEKU_STICKS, CUR_UPG_VALUE(UPG_DEKU_STICKS) + 1);
+            AMMO(ITEM_DEKU_STICK) = CUR_CAPACITY(UPG_DEKU_STICKS);
+        } else {
+            Inventory_DeleteItem(ITEM_DEKU_STICK, slot);
+            Inventory_ChangeUpgrade(UPG_DEKU_STICKS, 0);
+            AMMO(ITEM_DEKU_STICK) = 0;
+        }
+    } else if (currentItemId == ITEM_DEKU_NUT) {
+        if (CUR_UPG_VALUE(UPG_DEKU_NUTS) < 3) {
+            Inventory_ChangeUpgrade(UPG_DEKU_NUTS, CUR_UPG_VALUE(UPG_DEKU_NUTS) + 1);
+            AMMO(ITEM_DEKU_NUT) = CUR_CAPACITY(UPG_DEKU_NUTS);
+        } else {
+            Inventory_DeleteItem(ITEM_DEKU_NUT, slot);
+            Inventory_ChangeUpgrade(UPG_DEKU_NUTS, 0);
+            AMMO(ITEM_DEKU_NUT) = 0;
+        }
+    } else if (currentItemId == ITEM_MAGIC_BEANS) {
+        if (AMMO(ITEM_MAGIC_BEANS) < 20) {
+            AMMO(ITEM_MAGIC_BEANS) = 20;
+        } else {
+            Inventory_DeleteItem(ITEM_MAGIC_BEANS, slot);
+            AMMO(ITEM_MAGIC_BEANS) = 0;
         }
     } else if (currentItemIndex < safeItemsForInventorySlot[slot].size() - 1) {
         Inventory_ReplaceItem(gPlayState, currentItemId, safeItemsForInventorySlot[slot][currentItemIndex + 1]);
