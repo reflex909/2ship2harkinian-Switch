@@ -641,10 +641,39 @@ void DrawAmmoInput(InventorySlot slot) {
     ImGui::PushStyleColor(ImGuiCol_FrameBg, UIWidgets::ColorValues.at(UIWidgets::Colors::Gray));
     ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 3.0f);
     ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(4.0f, 4.0f));
+#ifdef __SWITCH__
+    // No keyboard on Switch: show the count as a button. Tap adds 1; after holding ~1s it adds 5 per repeat.
+    // Wraps to 0 after 99.
+    static ImGuiID heldId = 0;
+    static float heldTime = 0.0f;
+    char ammoLabel[16];
+    snprintf(ammoLabel, sizeof(ammoLabel), "%d###ammoBtn", (int)AMMO(currentItemId));
+    ImGui::PushID((int)slot);
+    ImGui::PushButtonRepeat(true);
+    const bool pressed = ImGui::Button(ammoLabel, ImVec2(ImGui::CalcItemWidth(), 0.0f));
+    ImGui::PopButtonRepeat();
+    const ImGuiID id = ImGui::GetItemID();
+    if (ImGui::IsItemActive()) {
+        if (heldId != id) {
+            heldId = id;
+            heldTime = 0.0f;
+        }
+        heldTime += ImGui::GetIO().DeltaTime;
+    } else if (heldId == id) {
+        heldId = 0;
+    }
+    if (pressed) {
+        const int step = (heldId == id && heldTime > 1.0f) ? 5 : 1;
+        const int v = (int)AMMO(currentItemId) + step;
+        AMMO(currentItemId) = (v > 99) ? 0 : v;
+    }
+    ImGui::PopID();
+#else
     if (ImGui::InputScalar("##ammoInput", ImGuiDataType_S8, &AMMO(currentItemId))) {
         // Crashes when < 0 and graphical issues when > 99
         AMMO(currentItemId) = MAX(0, MIN(AMMO(currentItemId), 99));
     }
+#endif
     ImGui::PopStyleVar(2);
     ImGui::PopStyleColor(1);
     ImGui::PopItemWidth();
