@@ -1,3 +1,39 @@
+# 2Ship2Harkinian Switch Port
+
+Nintendo Switch port of 2Ship2Harkinian (Majora's Mask) with the deko3d backend, gyro and rumble support, and touch fixes.
+
+Maintained by reflex909. Original Nintendo Switch port by YoshiCrystal9.
+
+Downloads: https://github.com/reflex909/2ship2harkinian-Switch/releases
+
+## Features
+
+- deko3d graphics backend: renders through the Switch's native GPU API (deko3d)
+- Gyro aiming and controller rumble
+- Touchscreen support, including touch-and-drag in the item and mask menus
+- Save Editor works with touch input
+
+## Install
+
+1. Generate `mm.o2r` from your own Majora's Mask ROM using the matching Windows version of 2Ship2Harkinian on a PC. The version must match the release: 5.0.1 for the 5.0.1 releases. An `mm.o2r` made with an older version, such as 4.0.2, won't load.
+2. Copy 2ship.nro, 2ship.o2r and mm.o2r to sdcard:/switch/2ship-switch/ (or your preferred folder)
+3. Launch via Atmosphère's Game+R method
+
+Updating: copy the new `2ship.nro` over your existing one.
+
+## Troubleshooting
+
+To create a log, put an empty file named `enable-deko3d-log` in `switch/2ship-switch/`. It creates `deko3d.log` and `deko3d.prev.log` in that folder. If you hit a memory crash, please send both.
+
+## Credits
+
+- Harbour Masters 64: 2Ship2Harkinian
+- YoshiCrystal9: original Switch port
+- timschneeb: Shipwright-Switch gyro and rumble implementation
+- Lywx: original Switch code for Ship of Harkinian
+
+---
+
 [comment]: <> (Todo: Make Light Mode Image)
 [comment]: <> (Todo: Make Dark Mode Image)
 
