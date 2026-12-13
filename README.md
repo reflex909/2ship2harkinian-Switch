@@ -23,7 +23,7 @@ Updating: copy the new `2ship.nro` over your existing one.
 
 ## Troubleshooting
 
-To create a log, put an empty file named `enable-deko3d-log` in `switch/2ship-switch/`. It creates `deko3d.log` and `deko3d.prev.log` in that folder. If you hit a memory crash, please send both.
+To create a log, put an empty file named `enable-deko3d-log` in `switch/2ship-switch/`. It creates `deko3d.log` and `deko3d.prev.log` in that folder.
 
 ## Credits
 
