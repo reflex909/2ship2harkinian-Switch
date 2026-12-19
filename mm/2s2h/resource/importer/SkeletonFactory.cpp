@@ -6,6 +6,10 @@
 #include <ship/resource/ResourceManager.h>
 
 namespace SOH {
+static bool LimbsMustBeExact(const std::shared_ptr<Ship::ResourceInitData>& initData) {
+    return initData != nullptr && !initData->Path.starts_with(Ship::IResource::gAltAssetPrefix);
+}
+
 static void InitializeSkeletonData(const std::shared_ptr<Skeleton>& skeleton) {
     switch (skeleton->type) {
         case SkeletonType::Normal:
@@ -57,7 +61,7 @@ ResourceFactoryBinarySkeletonV0::ReadResource(std::shared_ptr<Ship::File> file,
 
     for (size_t i = 0; i < skeleton->limbTable.size(); i++) {
         std::string limbStr = skeleton->limbTable[i];
-        auto limb = Ship::Context::GetRawInstance()->GetResourceManager()->LoadResourceProcess(limbStr.c_str());
+        auto limb = Ship::Context::GetRawInstance()->GetResourceManager()->LoadResourceProcess(limbStr, LimbsMustBeExact(initData));
         skeleton->skeletonHeaderSegments.push_back(limb ? limb->GetRawPointer() : nullptr);
     }
 
@@ -117,7 +121,7 @@ ResourceFactoryXMLSkeletonV0::ReadResource(std::shared_ptr<Ship::File> file,
             std::string limbName = child->Attribute("Path");
             skel->limbTable.push_back(limbName);
 
-            auto limb = Ship::Context::GetRawInstance()->GetResourceManager()->LoadResourceProcess(limbName.c_str());
+            auto limb = Ship::Context::GetRawInstance()->GetResourceManager()->LoadResourceProcess(limbName, LimbsMustBeExact(initData));
             skel->skeletonHeaderSegments.push_back(limb ? limb->GetRawPointer() : nullptr);
         }
 

@@ -17,16 +17,47 @@ extern TexturePtr sPlayerMouthTextures[PLAYER_FORM_MAX][PLAYER_MOUTH_MAX];
 
 static SkeletonHeader gLinkHumanSkelBackup;
 static SkeletonHeader gKafeiSkelBackup;
+static SkeletonHeader gLinkHumanSkelAltBackup;
+static bool gLinkHumanSkelAltBackupValid = false;
+
+// Applies (or removes) the Kafei skeleton on both the vanilla Link skeleton and, when alternate assets are on, the
+// alt/ skeleton the game actually loads in that case. Each has its own backup so they never get mixed up.
+static void ApplyKafeiSkeleton(bool kafei) {
+    auto rm = Ship::Context::GetRawInstance()->GetResourceManager();
+
+    auto vanilla = rm->LoadResource(gLinkHumanSkel, true);
+    if (vanilla != nullptr) {
+        memcpy(vanilla->GetRawPointer(), kafei ? &gKafeiSkelBackup : &gLinkHumanSkelBackup, sizeof(SkeletonHeader));
+    }
+
+    if (rm->IsAltAssetsEnabled() || gLinkHumanSkelAltBackupValid) {
+        std::string altPath = gLinkHumanSkel;
+        if (altPath.starts_with("__OTR__")) {
+            altPath = altPath.substr(7);
+        }
+        altPath = Ship::IResource::gAltAssetPrefix + altPath;
+
+        auto alt = rm->LoadResource(altPath, true);
+        if (alt != nullptr) {
+            SkeletonHeader* altPtr = (SkeletonHeader*)alt->GetRawPointer();
+            if (!gLinkHumanSkelAltBackupValid && altPtr->segment != gKafeiSkelBackup.segment) {
+                memcpy(&gLinkHumanSkelAltBackup, altPtr, sizeof(SkeletonHeader));
+                gLinkHumanSkelAltBackupValid = true;
+            }
+            if (gLinkHumanSkelAltBackupValid) {
+                memcpy(altPtr, kafei ? &gKafeiSkelBackup : &gLinkHumanSkelAltBackup, sizeof(SkeletonHeader));
+            }
+        }
+    }
+}
+
 
 #define CVAR_NAME "gModes.PlayAsKafei"
 #define CVAR CVarGetInteger(CVAR_NAME, 0)
 
 void UpdatePlayAsKafei() {
     if (CVAR) {
-        auto gLinkHumanSkelResource =
-            Ship::Context::GetRawInstance()->GetResourceManager()->LoadResource(gLinkHumanSkel);
-        SkeletonHeader* gLinkHumanSkelPtr = (SkeletonHeader*)gLinkHumanSkelResource->GetRawPointer();
-        memcpy(gLinkHumanSkelPtr, &gKafeiSkelBackup, sizeof(SkeletonHeader));
+        ApplyKafeiSkeleton(true);
 
         ResourceMgr_PatchGfxByName(gLinkHumanWaistDL, "gLinkHumanWaistDL0", 0,
                                    gsSPDisplayListOTRFilePath(gKafeiWaistDL));
@@ -46,10 +77,7 @@ void UpdatePlayAsKafei() {
         sPlayerMouthTextures[PLAYER_FORM_HUMAN][2] = (TexturePtr)gKafeiMouthOpenTex;
         sPlayerMouthTextures[PLAYER_FORM_HUMAN][3] = (TexturePtr)gKafeiMouthSmileTex;
     } else {
-        auto gLinkHumanSkelResource =
-            Ship::Context::GetRawInstance()->GetResourceManager()->LoadResource(gLinkHumanSkel);
-        SkeletonHeader* gLinkHumanSkelPtr = (SkeletonHeader*)gLinkHumanSkelResource->GetRawPointer();
-        memcpy(gLinkHumanSkelPtr, &gLinkHumanSkelBackup, sizeof(SkeletonHeader));
+        ApplyKafeiSkeleton(false);
 
         ResourceMgr_UnpatchGfxByName(gLinkHumanWaistDL, "gLinkHumanWaistDL0");
         ResourceMgr_UnpatchGfxByName(gLinkHumanWaistDL, "gLinkHumanWaistDL1");
@@ -79,8 +107,8 @@ void RegisterPlayAsKafei() {
     }
     initialized = true;
 
-    auto gLinkHumanSkelResource = Ship::Context::GetRawInstance()->GetResourceManager()->LoadResource(gLinkHumanSkel);
-    auto gKafeiSkelResource = Ship::Context::GetRawInstance()->GetResourceManager()->LoadResource(gKafeiSkel);
+    auto gLinkHumanSkelResource = Ship::Context::GetRawInstance()->GetResourceManager()->LoadResource(gLinkHumanSkel, true);
+    auto gKafeiSkelResource = Ship::Context::GetRawInstance()->GetResourceManager()->LoadResource(gKafeiSkel, true);
 
     SkeletonHeader* gLinkHumanSkelPtr = (SkeletonHeader*)gLinkHumanSkelResource->GetRawPointer();
     SkeletonHeader* gKafeiSkelPtr = (SkeletonHeader*)gKafeiSkelResource->GetRawPointer();
