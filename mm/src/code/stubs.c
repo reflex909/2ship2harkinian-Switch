@@ -187,6 +187,8 @@ void gSPSegmentLoadRes(void* value, int segNum, uintptr_t target) {
 //     __gDPSetTextureImageFB(pkt, format, size, width, fb);
 // }
 
+static Gfx sMissingDL[] = { gsSPEndDisplayList() };
+
 void gSPDisplayList(Gfx* pkt, Gfx* dl) {
     char* imgData = (char*)dl;
 
@@ -195,6 +197,9 @@ void gSPDisplayList(Gfx* pkt, Gfx* dl) {
         // ResourceMgr_PushCurrentDirectory(imgData);
         // gsSPPushCD(pkt++, imgData);
         dl = ResourceMgr_LoadGfxByName(imgData);
+        if (dl == NULL) {
+            dl = sMissingDL;
+        }
     }
 
     __gSPDisplayList(pkt, dl);

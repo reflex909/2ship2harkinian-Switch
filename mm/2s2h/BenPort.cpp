@@ -1530,6 +1530,13 @@ extern "C" Gfx* ResourceMgr_LoadGfxByName(const char* path) {
     ResourceMgr_PreloadAltWhenItExists(path);
 
     auto res = std::static_pointer_cast<Fast::DisplayList>(GetResourceByName(path));
+    if (res == nullptr || res->Instructions.empty()) {
+        static int sMissing = 0;
+        if (sMissing++ < 20) {
+            SPDLOG_ERROR("ResourceMgr_LoadGfxByName: display list missing or empty: {}", path);
+        }
+        return nullptr;
+    }
     return (Gfx*)&res->Instructions[0];
 }
 
