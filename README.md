@@ -16,7 +16,7 @@ Downloads: https://github.com/reflex909/2ship2harkinian-Switch/releases
 ## Install
 
 1. Generate `mm.o2r` from your own Majora's Mask ROM using the matching Windows version of 2Ship2Harkinian on a PC. The version must match the release: 5.0.1 for the 5.0.1 releases. An `mm.o2r` made with an older version, such as 4.0.2, won't load.
-2. Copy 2ship.nro, 2ship.o2r and mm.o2r to sdcard:/switch/2ship-switch/ (or your preferred folder)
+2. Extract `2ship-switch.zip` to the root of your SD card, then put `mm.o2r` in `sdmc:/switch/2ship-switch/`, next to `2ship.nro` and `2ship.o2r`.
 3. Launch via Atmosphère's Game+R method
 
 Updating: copy the new `2ship.nro` over your existing one.
