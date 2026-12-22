@@ -13,13 +13,20 @@ Downloads: https://github.com/reflex909/2ship2harkinian-Switch/releases
 - Touchscreen support, including touch-and-drag in the item and mask menus
 - Save Editor works with touch input
 
-## Install
+## Installation
 
-1. Generate `mm.o2r` from your own Majora's Mask ROM using the matching Windows version of 2Ship2Harkinian on a PC. The version must match the release: 5.0.1 for the 5.0.1 releases. An `mm.o2r` made with an older version, such as 4.0.2, won't load.
-2. Extract `2ship-switch.zip` to the root of your SD card, then put `mm.o2r` in `sdmc:/switch/2ship-switch/`, next to `2ship.nro` and `2ship.o2r`.
-3. Launch via Atmosphère's Game+R method
+1. Extract `2ship-switch.zip` to the root of your SD card.
+2. Put your `mm.o2r` in `sdmc:/switch/2ship-switch/`. Generate it from your own Majora's Mask ROM with 2Ship2Harkinian 5.0.1 on a Windows PC.
+3. Start it with **title takeover**: hold **R** while launching any game.
 
-Updating: copy the new `2ship.nro` over your existing one.
+```
+sdmc:/switch/2ship-switch/
+├── 2ship.nro
+├── 2ship.o2r
+└── mm.o2r         your own, not included
+```
+
+To update, extract the new zip over your existing files.
 
 ## Troubleshooting
 
