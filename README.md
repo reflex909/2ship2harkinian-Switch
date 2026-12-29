@@ -1,6 +1,6 @@
 # 2Ship2Harkinian Switch Port
 
-Nintendo Switch port of 2Ship2Harkinian (Majora's Mask) with the deko3d backend, gyro and rumble support, and touch fixes.
+Nintendo Switch port of 2Ship2Harkinian with the deko3d backend, gyro and rumble support, and touch fixes.
 
 Maintained by reflex909. Original Nintendo Switch port by YoshiCrystal9.
 
